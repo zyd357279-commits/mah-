@@ -1,0 +1,75 @@
+package com.villagewater.app
+
+import java.text.NumberFormat
+import java.util.Locale
+
+object WaterProjectConfig {
+    const val UNIT_PRICE_YER = 500.0          // سعر الوحدة بالريال
+    const val MONTHLY_SUB_YER = 200.0       // سعر الاشتراك الشهري بالريال
+    const val DEFAULT_COMPLAINTS_PHONE = "770000000"
+}
+
+enum class UserRole {
+    SUBSCRIBER, // مشترك
+    ACCOUNTANT, // محاسب
+    COLLECTOR,  // محصّل عدادات
+    ADMIN       // مشرف التطبيق
+}
+
+data class AppSettings(
+    val unitPrice: Double = WaterProjectConfig.UNIT_PRICE_YER,
+    val monthlySubscription: Double = WaterProjectConfig.MONTHLY_SUB_YER,
+    val complaintsPhone: String = WaterProjectConfig.DEFAULT_COMPLAINTS_PHONE,
+    val projectRegulations: String = """
+        1. يُحتسب سعر الوحدة بـ 500 ريال، والاشتراك الشهري الثابت بـ 200 ريال.
+        2. يُرجى سداد الفواتير في الموعد المحدد لتفادي فصل الخدمة.
+        3. الإبلاغ عن أي تسريب أو عطل في العداد يتم عبر رقم الشكاوى المعتمد.
+    """.trimIndent(),
+    val operatingSchedule: List<ScheduleItem> = listOf(
+        ScheduleItem("السبت - الاثنين", "06:00 ص - 12:00 م", "الحارة الشرقية وبيت مهدي"),
+        ScheduleItem("الثلاثاء - الخميس", "06:00 ص - 12:00 م", "الحارة الغربية وبيت طويل")
+    )
+)
+
+data class ScheduleItem(
+    val days: String,
+    val timeSlot: String,
+    val zone: String
+)
+
+data class SubscriberAccount(
+    val id: String,
+    val name: String,
+    val phone: String,
+    val meterNumber: String,
+    val previousReading: Int,
+    val currentReading: Int,
+    val unpaidBalance: Double
+) {
+    val consumedUnits: Int
+        get() = (currentReading - previousReading).coerceAtLeast(0)
+
+    fun calculateInvoiceAmount(unitPrice: Double, monthlySub: Double): Double {
+        return (consumedUnits * unitPrice) + monthlySub
+    }
+}
+
+data class InvoiceRecord(
+    val id: String,
+    val subscriberName: String,
+    val phone: String,
+    val meterNumber: String,
+    val previousReading: Int,
+    val currentReading: Int,
+    val unitsConsumed: Int,
+    val unitPrice: Double,
+    val monthlySubscription: Double,
+    val totalAmount: Double,
+    val createdBy: String,
+    val isPaidReceipt: Boolean = false
+)
+
+fun formatYer(amount: Double): String {
+    val formatter = NumberFormat.getNumberInstance(Locale("en", "US"))
+    return "${formatter.format(amount.toLong())} ريال"
+}
